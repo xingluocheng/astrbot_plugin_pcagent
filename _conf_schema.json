@@ -1,0 +1,99 @@
+{
+  "enabled": {
+    "description": "总开关",
+    "type": "bool",
+    "default": true,
+    "hint": "关掉后所有电脑工具都不响应。"
+  },
+  "owner_ids": {
+    "description": "① 主人的 QQ（改成你自己的号）",
+    "type": "string",
+    "default": "3640280199",
+    "hint": "多个用英文逗号。只有这里的人能让她动电脑。"
+  },
+  "allow_ids": {
+    "description": "② 额外放行的人（可选）",
+    "type": "string",
+    "default": "",
+    "hint": "填了这些 QQ 也能让她用电脑。留空就是只有主人。"
+  },
+  "workdir": {
+    "description": "③ 默认工作目录",
+    "type": "string",
+    "default": "D:\\",
+    "hint": "命令在这个目录下执行，相对路径也按它算。"
+  },
+  "allowed_roots": {
+    "description": "④ 允许碰的路径范围",
+    "type": "string",
+    "default": "",
+    "hint": "留空 = 不限，整台机器随便读写。要收紧就填目录，逗号分隔，比如 D:\\,C:\\Users\\xingluo"
+  },
+  "shell": {
+    "description": "⑤ 用什么跑命令",
+    "type": "string",
+    "default": "powershell",
+    "options": ["powershell", "cmd"],
+    "hint": "默认 PowerShell；想要老式 dir/copy 那套就换 cmd。"
+  },
+  "shell_timeout": {
+    "description": "⑥ 命令默认超时（秒）",
+    "type": "int",
+    "default": 120,
+    "hint": "超时会直接掐掉进程，返回退出码 124。"
+  },
+  "max_output_chars": {
+    "description": "⑦ 命令输出最多回多少字",
+    "type": "int",
+    "default": 6000,
+    "hint": "太长会掐中间留头尾，避免一口气把上下文塞满。"
+  },
+  "max_calls_per_min": {
+    "description": "⑧ 每分钟最多调几次工具",
+    "type": "int",
+    "default": 30,
+    "hint": "防止她一轮里连环调工具刷屏。"
+  },
+  "block_dangerous": {
+    "description": "⑨ 拦截分区/引导类命令",
+    "type": "bool",
+    "default": false,
+    "hint": "关着就是全都放行（diskpart、bcdedit、格式化也能跑）。想保守一点就打开。"
+  },
+  "auto_shot_after_command": {
+    "description": "⑨b 执行完命令自动截屏发给主人",
+    "type": "bool",
+    "default": true,
+    "hint": "跑完命令、打开软件之后自动截一张，私聊发到你 QQ，让你看见结果。"
+  },
+  "auto_shot_delay": {
+    "description": "⑨c 截图前等几秒",
+    "type": "float",
+    "default": 2.0,
+    "hint": "打开软件要时间弹窗，等 2 秒再拍才拍得到窗口。范围 0–15。"
+  },
+  "send_file_max_mb": {
+    "description": "⑩ 发文件的大小上限（MB）",
+    "type": "int",
+    "default": 100,
+    "hint": "超过就不发，只回一句说明。"
+  },
+  "github_token": {
+    "description": "⑪ GitHub token（推送用）",
+    "type": "string",
+    "default": "",
+    "hint": "走 API 上传文件时用；git push 走仓库自己的凭据。"
+  },
+  "github_path_prefix": {
+    "description": "⑫ 上传到仓库的哪个子目录",
+    "type": "string",
+    "default": "",
+    "hint": "留空就是仓库根目录。"
+  },
+  "git_timeout": {
+    "description": "⑬ git 操作超时（秒）",
+    "type": "int",
+    "default": 180,
+    "hint": "推大仓库时不够就把这个调大。"
+  }
+}
