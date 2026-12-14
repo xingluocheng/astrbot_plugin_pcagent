@@ -652,28 +652,93 @@ class PCAgentPlugin(Star):
         return f"发给「{contact}」了：{message[:40]}{'…' if len(message) > 40 else ''}"
 
     @filter.llm_tool(name="pc_click")
-    async def tool_click(self, event: AstrMessageEvent, text: str, window: str = "") -> str:
-        """点界面上写着这段字的按钮/选项。
+    async def tool_click(self, event: AstrMessageEvent, text: str = "", window: str = "",
+                         x: int = 0, y: int = 0) -> str:
+        """点界面上的按钮、菜单、链接、选项。
 
-        登录页的「进入微信」、「确定」「下一步」这种，用它点。
-        只在 window 指定的窗口里找（写窗口标题里的一段字），不写就在整个桌面上找。
+        知道字就传 text（界面上的字，写一部分也行，「提交」能点到「提交订单」）。
+        界面是自绘的/游戏/画布、或者不知道叫什么时，传窗口内坐标 x、y：
+        工具会先把窗口切到前面，再按窗口内左上角算的坐标点一下。
 
         Args:
-            text(string): 按钮上的字，要跟界面上完全一致，比如「进入微信」
-            window(string): 在哪个窗口里找，比如「微信」
+            text(string): 按钮或菜单上的字，包含即可，不要求一字不差
+            window(string): 在哪个窗口里找，写窗口标题里的一段字；留空 = 当前前台窗口
+            x(number): 窗口内横坐标（不知道名字时用，配合 y；先看 pc_ui 的坐标）
+            y(number): 窗口内纵坐标
         """
-        if not (text or "").strip():
-            return "得给个要点的字。"
-        out = await self._uia("click", window.strip(), text.strip())
+        deny = self._gate(event)
+        if deny:
+            return deny
+        win = window.strip()
+        has_text = bool((text or "").strip())
+        if not has_text and not (x or y):
+            return "得给个要点的字，或者窗口内的坐标 x、y。"
+        if not has_text:
+            if win:
+                moved = await self._window("focus", win)
+                if moved.startswith("NOT_FOUND"):
+                    return f"没找到「{win}」窗口。"
+                await asyncio.sleep(0.3)
+                rect = await self._window("rect", win)
+                m = re.match(r"(-?\d+),(-?\d+),(\d+),(\d+)", rect.strip())
+                if not m:
+                    return f"拿不到「{win}」窗口的位置：{rect}"
+                ax, ay = int(m.group(1)) + int(x), int(m.group(2)) + int(y)
+            else:
+                ax, ay = int(x), int(y)
+            out = await self._uia("clickxy", "", f"{ax},{ay}")
+            if out.startswith("OK"):
+                await asyncio.sleep(1.0)
+                await self._auto_shot(event, reason="click", kind="open")
+                return f"点了坐标 ({x}, {y})。"
+            return f"坐标点击结果：{out}"
+        out = await self._uia("click", win, text.strip())
         if out.startswith("OK"):
+            parts = out.split("|")
+            how = parts[1] if len(parts) > 1 else ""
+            real = parts[-1] if len(parts) > 2 else text.strip()
             await asyncio.sleep(1.0)
             await self._auto_shot(event, reason="click", kind="open")
-            return f"点了「{text}」。"
+            tail = "（名字是部分匹配）" if "fuzzy" in out else ""
+            return f"点了「{real}」{tail}。"
         if out.startswith("NOT_FOUND"):
-            return f"在{'「' + window + '」里' if window else '桌面上'}没找到写着「{text}」的东西。"
+            return (f"在{'「' + win + '」里' if win else '桌面上'}没找到写着「{text}」的东西。"
+                    "先用 pc_ui 看这个窗口里能点哪些东西，或者用 pc_screenshot 看图、改用坐标点。")
         if out.startswith("WINDOW_NOT_FOUND"):
-            return f"没找到「{window}」窗口。"
+            return f"没找到「{win}」窗口。先用 pc_window(action='list') 看真实标题。"
         return f"点的结果：{out}"
+
+    @filter.llm_tool(name="pc_ui")
+    async def tool_ui(self, event: AstrMessageEvent, window: str) -> str:
+        """列出某个窗口里能点的东西（按钮、菜单、链接、标签页、复选框）。
+
+        返回一行一个：序号|类型|名字|x,y|宽x高。想点哪个就把名字交给 pc_click（写一部分也行），
+        或按它的坐标点 pc_click(x=窗口内横坐标, y=窗口内纵坐标, window=...)。
+        如果返回说看不到控件，说明那是自绘界面/游戏/画布：看 pc_screenshot 的图，再用坐标点。
+
+        Args:
+            window(string): 窗口标题里的一段字
+        """
+        deny = self._gate(event)
+        if deny:
+            return deny
+        win = window.strip()
+        if not win:
+            return "得给个窗口名（标题里的一段字）。"
+        moved = await self._window("focus", win)
+        if moved.startswith("NOT_FOUND"):
+            return f"没找到「{win}」窗口。先用 pc_window(action='list') 看真实标题。"
+        await asyncio.sleep(0.3)
+        out = await self._uia("elements", win)
+        if not out or out.startswith("WINDOW_NOT_FOUND"):
+            return f"没找到「{win}」窗口（或者它最小化了）。"
+        if out.startswith("NO_ELEMENTS"):
+            return ("这个窗口里看不到可点的控件（自绘界面/画布/游戏）。"
+                    "用 pc_screenshot 看图算位置，再用 pc_click(x=..., y=..., window=...) 点坐标。")
+        lines = [l for l in out.splitlines() if l.strip()]
+        body = "\n".join(lines[:40])
+        more = "\n（还有更多，先点最像的那个）" if len(lines) > 40 else ""
+        return "可点的控件（序号|类型|名字|屏幕坐标|大小）：\n" + body + more
 
     @filter.llm_tool(name="pc_shell")
     async def tool_shell(self, event: AstrMessageEvent, command: str, cwd: str = "", timeout: int = 0) -> str:
@@ -1125,6 +1190,10 @@ class PCAgentPlugin(Star):
                 "  要把某个窗口切到最前面 → pc_window(action=focus)；不知道开没开 → pc_window(action=list)\n"
                 "  要往某个框里粘文字（中文、多行都行）→ pc_type\n"
                 "  要在浏览器地址栏、网页搜索框、记事本这种地方打字 → pc_fill（window 写窗口关键字，index 选第几个输入框，自动点进去再粘）\n"
+                "  要点界面上的按钮/菜单/链接 → 先 pc_ui(window) 看窗口里有什么能点的（序号、名字、屏幕坐标），"
+                "再 pc_click(text=名字, window=...)（名字写一部分也能点）；\n"
+                "  界面是自绘的（游戏、画布、pc_ui 看不到字）→ 看 pc_screenshot 的图，"
+                "再用 pc_click(x=窗口内横坐标, y=窗口内纵坐标, window=窗口关键字) 点坐标。\n"
                 "  打开任何软件用 pc_open，中文名/英文名都行（记事本、微信、Edge、Chrome、DeepSeek Harness…都会自己找安装位置）；\n"
                 "  要发微信消息 → pc_wechat_send（切微信、Ctrl+F 搜人、进去、粘贴、回车一条龙）；\n"
                 "  它返回「没找到微信窗口」就是微信没开，直说没开，别硬拼 SendKeys。\n"
