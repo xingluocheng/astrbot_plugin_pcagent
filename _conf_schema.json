@@ -33,7 +33,10 @@
     "description": "⑤ 用什么跑命令",
     "type": "string",
     "default": "powershell",
-    "options": ["powershell", "cmd"],
+    "options": [
+      "powershell",
+      "cmd"
+    ],
     "hint": "默认 PowerShell；想要老式 dir/copy 那套就换 cmd。"
   },
   "shell_timeout": {
@@ -66,11 +69,35 @@
     "default": true,
     "hint": "跑完命令、打开软件之后自动截一张，私聊发到你 QQ，让你看见结果。"
   },
+  "auto_shot_min_interval": {
+    "description": "自动截图最短间隔（秒）",
+    "type": "int",
+    "default": 45,
+    "hint": "连着调几个工具时，这个时长内只发第一张，不会一张接一张刷屏。填 0 = 不限。"
+  },
+  "auto_shot_say_command": {
+    "description": "截图时带上具体做了什么",
+    "type": "bool",
+    "default": false,
+    "hint": "默认关。开着会把命令原文之类的细节一并发出来；关着就只说一句「搞定了，截张图给你看」。"
+  },
   "auto_shot_delay": {
     "description": "⑨c 截图前等几秒",
     "type": "float",
-    "default": 2.0,
-    "hint": "打开软件要时间弹窗，等 2 秒再拍才拍得到窗口。范围 0–15。"
+    "default": 7.0,
+    "hint": "打开软件要时间弹窗，等 7 秒再拍才拍得到窗口。范围 0–15。"
+  },
+  "auto_shot_max_wait": {
+    "description": "等屏幕稳定最多等多久（秒）",
+    "type": "float",
+    "hint": "截图前会一直盯屏幕，连续两帧一模一样才算稳。\nauto_shot_delay 是最短等待，这个是最长等待；\n开得慢的程序（微信、Premiere）就给大一点，默认 25。",
+    "default": 25
+  },
+  "auto_shot_stable_threshold": {
+    "description": "画面多稳才算稳（平均像素差）",
+    "type": "float",
+    "hint": "截图前会连续抓帧比对，缩成 96x54 灰度算平均差。\n桌面有动图、任务栏时钟会带来一点差，默认 8 已经能忽略。\n觉得截图还是早了就调大（比如 15），觉得等太久就调小（比如 5）。",
+    "default": 8
   },
   "send_file_max_mb": {
     "description": "⑩ 发文件的大小上限（MB）",
