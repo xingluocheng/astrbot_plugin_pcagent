@@ -251,6 +251,26 @@ if ([string]::IsNullOrWhiteSpace($Name)) { Write-Output "NO_NAME"; exit 2 }
         $cond = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::NameProperty, $Name)
         $el = $scope.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        $fuzzy = $false
+        if ($null -eq $el) {
+            # 精确找不到就按「包含这段字」找一遍（不区分大小写），优先非文本控件
+            $fuzzy = $true
+            $q = $Name.ToLower()
+            $all = $scope.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($e in $all) {
+                $n = $e.Current.Name
+                if ($n -and $n.ToLower().Contains($q)) {
+                    $ct = $e.Current.ControlType.ProgrammaticName
+                    if ($ct -notmatch 'Text|Edit|Document|Pane') { $el = $e; break }
+                }
+            }
+            if ($null -eq $el) {
+                foreach ($e in $all) {
+                    $n = $e.Current.Name
+                    if ($n -and $n.ToLower().Contains($q)) { $el = $e; break }
+                }
+            }
+        }
         if ($null -eq $el) { Write-Output "NOT_FOUND"; exit 4 }
         $r = $el.Current.BoundingRectangle
         Write-Output ("FOUND|{0}|{1}|{2},{3}|{4}x{5}" -f $el.Current.Name,
@@ -263,6 +283,26 @@ if ([string]::IsNullOrWhiteSpace($Name)) { Write-Output "NO_NAME"; exit 2 }
         $cond = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::NameProperty, $Name)
         $el = $scope.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        $fuzzy = $false
+        if ($null -eq $el) {
+            # 精确找不到就按「包含这段字」找一遍（不区分大小写），优先非文本控件
+            $fuzzy = $true
+            $q = $Name.ToLower()
+            $all = $scope.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($e in $all) {
+                $n = $e.Current.Name
+                if ($n -and $n.ToLower().Contains($q)) {
+                    $ct = $e.Current.ControlType.ProgrammaticName
+                    if ($ct -notmatch 'Text|Edit|Document|Pane') { $el = $e; break }
+                }
+            }
+            if ($null -eq $el) {
+                foreach ($e in $all) {
+                    $n = $e.Current.Name
+                    if ($n -and $n.ToLower().Contains($q)) { $el = $e; break }
+                }
+            }
+        }
         if ($null -eq $el) { Write-Output "NOT_FOUND"; exit 4 }
         $how = ""
         try {
@@ -275,7 +315,26 @@ if ([string]::IsNullOrWhiteSpace($Name)) { Write-Output "NO_NAME"; exit 2 }
             [UiaWin32]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
             $how = "mouse"
         }
-        Write-Output ("OK|" + $how + "|" + $el.Current.Name)
+        Write-Output ("OK|" + $how + $(if ($fuzzy) { "|fuzzy" } else { "" }) + "|" + $el.Current.Name)
+    }
+    "elements" {
+        # 列出窗口里可点的控件：序号|类型|名字|x,y|宽x高
+        if ($null -eq $scope) { Write-Output ("WINDOW_NOT_FOUND|dbg=[" + $Window + "]|num=" + ($Window -match '^\d+$') + "|cands=" + $cands.Count); exit 3 }
+        $want = @('Button','MenuItem','ListItem','TabItem','CheckBox','RadioButton','Hyperlink','SplitButton','TreeItem','ComboBox')
+        $all = $scope.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        $i = 0
+        foreach ($e in $all) {
+            if ($i -ge 60) { break }
+            $ctn = ($e.Current.ControlType.ProgrammaticName -replace '^ControlType\.', '')
+            if ($want -notcontains $ctn) { continue }
+            $n = $e.Current.Name
+            if ([string]::IsNullOrWhiteSpace($n)) { continue }
+            $r = $e.Current.BoundingRectangle
+            if ($r.Width -le 0 -or $r.Height -le 0) { continue }
+            $i++
+            Write-Output ("{0}|{1}|{2}|{3},{4}|{5}x{6}" -f $i, $ctn, $n, [int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)
+        }
+        if ($i -eq 0) { Write-Output "NO_ELEMENTS" }
     }
     "dump" {
         # 打印窗口里前 40 个有名字的元素，用来摸微信的控件结构
