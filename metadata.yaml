@@ -31,7 +31,7 @@ help: |-
 
   【指令】
   /电脑　　看开关、放行名单、工作目录、可碰范围
-version: 1.0.9.1
+version: 1.0.10
 author: 大肥鱼
 repo: https://github.com/xingluocheng/astrbot_plugin_pcagent
 astrbot_version: ">=4.17.0"
