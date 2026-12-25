@@ -1,4 +1,4 @@
-name: astrbot_plugin_pcagent
+﻿name: astrbot_plugin_pcagent
 display_name: 大肥鱼的电脑
 short_desc: 让她自己判断要不要用电脑：跑命令、开软件、发文件、截屏、推 GitHub
 desc: |-
@@ -31,7 +31,7 @@ help: |-
 
   【指令】
   /电脑　　看开关、放行名单、工作目录、可碰范围
-version: 1.0.10
+version: 1.0.11
 author: 大肥鱼
 repo: https://github.com/xingluocheng/astrbot_plugin_pcagent
 astrbot_version: ">=4.17.0"
