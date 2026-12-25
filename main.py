@@ -1133,11 +1133,18 @@ class PCAgentPlugin(Star):
             "User-Agent": "astrbot-pcagent",
         })
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode())
+            data = await asyncio.to_thread(self._urlopen_json, req)
         except Exception as exc:
             return f"API 上传失败：{exc}"
         return f"已推到 {repo}/{name}：{data.get('commit', {}).get('sha', '?')[:8]}"
+
+    @staticmethod
+    def _urlopen_json(req) -> dict:
+        """同步 HTTP 请求放进线程池执行，避免阻塞事件循环。"""
+        import urllib.request
+
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode())
 
     # ------------------------------------------------------------- 工具：请示
     @filter.llm_tool(name="pc_ask_owner")
