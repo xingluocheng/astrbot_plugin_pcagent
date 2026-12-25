@@ -1,3 +1,7 @@
+## 1.0.11 — 2026-12-25
+
+- 修审核问题：GitHub API 上传那条链路改用 `asyncio.to_thread` 把同步 `urllib.request.urlopen` 丢进线程池，不再阻塞事件循环（`_urlopen_json`）
+
 ## 1.0.10 — 2026-12-23
 
 - 版本号改成三段式（1.0.9.1 → 1.0.10），插件市场按 semver 解析，四段会被拒
