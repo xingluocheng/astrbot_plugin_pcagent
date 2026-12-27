@@ -48,6 +48,11 @@ class PCAgentPlugin(Star):
         self._calls: dict[str, list[float]] = {}
         logger.info(f"{TAG} 已加载，工作目录 {self._cfg('workdir', 'D:\\\\')}")
 
+    async def initialize(self):
+        from .siblings import notice_once
+
+        notice_once(self.context)
+
     # ------------------------------------------------------------- 配置
     def _cfg(self, key: str, default=None):
         value = self.config.get(key, default) if isinstance(self.config, dict) else default
